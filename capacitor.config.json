@@ -1,0 +1,24 @@
+{
+  "appId": "com.sjjcnr.skinwise",
+  "appName": "SkinWise",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 900,
+      "backgroundColor": "#F7F3EC",
+      "showSpinner": false,
+      "androidScaleType": "CENTER_CROP"
+    },
+    "StatusBar": {
+      "overlaysWebView": false,
+      "backgroundColor": "#F7F3EC",
+      "style": "DARK"
+    }
+  }
+}

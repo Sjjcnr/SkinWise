@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SkinWise</string>
+    <string name="title_activity_main">SkinWise</string>
+    <string name="package_name">com.sjjcnr.skinwise</string>
+    <string name="custom_url_scheme">com.sjjcnr.skinwise</string>
+</resources>

@@ -120,7 +120,7 @@ Create a `.env` file in the root and add your Supabase connection strings:
 
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_ANON_KEY=your-anon-key-here
+VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key-here
 ```
 
 ### 4. Run the Application
@@ -139,6 +139,17 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 npm run build
 npm run preview
 ```
+
+### 6. Build Android APK (Capacitor)
+
+```bash
+npm install
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleRelease
+```
+
+The signed APK is output to `android/app/build/outputs/apk/release/app-release.apk`. Native integrations include Android hardware back-button routing (`@capacitor/app`), Chrome Custom Tabs for product links (`@capacitor/browser`), status bar/splash styling, and runtime `CAMERA` permission for live BlazeFace capture.
 
 ---
 

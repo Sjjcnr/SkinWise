@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ProductFeedback } from '@/components/ProductFeedback';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { BrandLogo } from '@/components/BrandLogo';
+import { openExternalUrl } from '@/lib/native';
 export default function Results() {
     const { assessmentId } = useParams();
     const { user } = useAuth();
@@ -185,7 +186,7 @@ export default function Results() {
                     </div>)}
                   
                   {product.productUrl && (<Button className="w-full rounded-full shadow-sm mt-2" variant="outline" asChild>
-                      <a href={product.productUrl} target="_blank" rel="noopener noreferrer" className="text-skinwise-bark hover:text-skinwise-terracotta transition-colors">
+                      <a href={product.productUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => openExternalUrl(e, product.productUrl)} className="text-skinwise-bark hover:text-skinwise-terracotta transition-colors">
                         Shop Product <ExternalLink className="w-3 h-3 ml-2"/>
                       </a>
                     </Button>)}
