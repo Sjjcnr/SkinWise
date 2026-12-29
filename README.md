@@ -19,7 +19,7 @@ SkinWise collects a 6-step skincare profile (plus an optional face photo validat
 ---
 
 ## Android APK Download
-- **Latest release:** [SkinWise v1.0.0 (Android)](https://github.com/Sjjcnr/SkinWise/releases/tag/v1.0.0) (`SkinWise-v1.0.0.apk`, ~4.75 MB)
+- **Latest release:** [SkinWise v1.0.1 (Android)](https://github.com/Sjjcnr/SkinWise/releases/tag/v1.0.1) (`SkinWise-v1.0.1.apk`, ~4.75 MB)
 - **Requirements:** Android 5.1+ (`minSdk 22`, `targetSdk 34`, `compileSdk 34`) and an active internet connection (needed for Supabase auth/history, AI recommendations, and initial BlazeFace model download).
 - **Signing note:** Signed with the default Android debug signing key, so Android will prompt to allow installs from unknown sources.
 
