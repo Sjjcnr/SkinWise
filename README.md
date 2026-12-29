@@ -1,146 +1,87 @@
 <div align="center">
 
-# 🌿 SkinWise 
+# SkinWise
 
-### Intelligent Skincare Recommendation Platform
+### AI-Assisted Skincare Recommendation App (Web & Android)
 
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![JavaScript](https://img.shields.io/badge/JavaScript-ES2020+-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
-[![shadcn/ui](https://img.shields.io/badge/shadcn/ui-Components-000000?style=for-the-badge&logo=shadcnui&logoColor=white)](https://ui.shadcn.com/)
+[![React](https://img.shields.io/badge/React-18.3-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-5.4-646CFF?style=flat-square&logo=vite&logoColor=white)](https://vite.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Capacitor](https://img.shields.io/badge/Capacitor-6.2-119EFF?style=flat-square&logo=capacitor&logoColor=white)](https://capacitorjs.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-Auth%20%26%20Edge-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
 
-An intelligent skin assessment tool that curates personalized product recommendations tailored to your unique skin needs. Built with a modern React frontend and a Supabase backend to deliver AI-driven insights directly to you.
+SkinWise collects a 6-step skincare profile (plus an optional face photo validated on-device with TensorFlow.js BlazeFace) and calls a Supabase Edge Function backed by Gemini 2.5 Flash to return budget-aware Indian skincare product suggestions.
 
-[Features](#-features) · [Tech Stack](#-tech-stack) · [Getting Started](#-getting-started) · [Project Structure](#-project-structure)
+[Download APK](#android-apk-download) · [Features](#features) · [Tech Stack](#tech-stack) · [Setup](#getting-started) · [Android Build](#building-the-android-apk)
 
 </div>
 
 ---
 
-## ✨ Features
+## Android APK Download
+- **Latest release:** [SkinWise v1.0.0 (Android)](https://github.com/Sjjcnr/SkinWise/releases/tag/v1.0.0) (`SkinWise-v1.0.0.apk`, ~4.75 MB)
+- **Requirements:** Android 5.1+ (`minSdk 22`, `targetSdk 34`, `compileSdk 34`) and an active internet connection (needed for Supabase auth/history, AI recommendations, and initial BlazeFace model download).
+- **Signing note:** Signed with the default Android debug signing key, so Android will prompt to allow installs from unknown sources.
 
-### 🧪 Smart Skin Assessment Quiz
-- **6-Step guided quiz** collecting comprehensive skin data:
-  - **Basic Info** — Age range & gender
-  - **Skin Type** — Oily, Dry, Combination, Sensitive, or Normal
-  - **Skin Concerns** — Multi-select from acne, dark spots, wrinkles, pigmentation, dullness, and more
-  - **Lifestyle** — Climate, allergies & sensitivities
-  - **Preferences** — Skin goals & budget range
-  - **Face Photo** *(optional)* — Capture or upload a photo for visual AI skin analysis
-- **Progress indicator** with step validation ensuring data completeness
-- **Allergy awareness** — AI avoids recommending products with flagged ingredients
+## Features
+- **6-Step Skin Assessment Quiz:** Basic info (age range, gender), skin type, multi-select concerns, climate & allergies, skin goals & budget range (`budget`, `mid`, `premium`, `luxury` in INR), and an optional face photo step.
+- **On-Device Face Photo Checks (`useFaceDetection.js`):** Runs resolution (`>= 800 px` width), Rec. 709 luminance, Laplacian blur variance, single-face count, occlusion probability, and oval-bounds checks before submitting a photo. Includes a file upload fallback.
+- **AI Product Recommendations (`supabase/functions/get-recommendations`):** Calls Google Gemini 2.5 Flash (directly via `GEMINI_API_KEY` or via `LOVABLE_API_KEY` gateway) to return 5 products with key ingredients, approximate INR prices, usage instructions, allergy awareness, and purchase links (enriched via `FIRECRAWL_API_KEY` or falling back to Amazon India search URLs).
+- **Auth, History, Favorites & Feedback:** Email/password authentication via Supabase Auth, protected routes, saved assessment history, favorite products, per-product feedback, and light/dark theme toggle.
+- **Android Native Integrations (Capacitor 6):** Hardware back-button navigation (`@capacitor/app`), Chrome Custom Tabs for external store links (`@capacitor/browser`), status bar & splash styling (`@capacitor/status-bar`, `@capacitor/splash-screen`), and runtime `CAMERA` permission for WebView `getUserMedia`.
 
-### 🤖 Personalized Product Recommendations
-- Detailed product suggestions based on your quiz profile
-- **Visual skin analysis** — When a face photo is provided, visual conditions (acne, redness, dryness, texture issues) are analyzed
-- Recommendations include:
-  - Product name & brand
-  - Key ingredients breakdown
-  - Why it's suitable for your skin
-  - Usage instructions
-  - Safety warnings & allergen alerts
-  - Price range & purchase links
+> **Disclaimer:** Recommendations are AI-generated suggestions and are not medical advice. Consult a dermatologist for clinical skin concerns.
 
-### 📸 Face Capture & Detection
-- **Real-time webcam face detection** using TensorFlow.js BlazeFace model
-- **Face bounding box overlay** for guided photo capture
-- **File upload fallback** — Upload an existing photo if camera isn't available
-- **Auto face detection validation** — Ensures a face is detected before capture
-
-### 📊 Assessment History & Favorites
-- **Full history** of all past skin assessments with timestamps
-- **Expandable details** — View assessment parameters and product recommendations for each entry
-- **Favorite products** with a single click and view them in a dedicated Favorites page
-
-### 👤 User Profiles & Authentication
-- **Authentication** with email/password registration and login
-- **User profiles** with full name and email management
-- **Protected routes** — Quiz, Results, History, and Favorites require authentication
-
-### 🎨 UI/UX
-- **🌗 Dark/Light mode** with system preference detection and manual toggle
-- **Responsive design** — Fully mobile-friendly with touch-optimized interactions
-- **shadcn/ui component library** — Polished, accessible UI components built on Radix UI
-- **Toast notifications** — Elegant feedback for all user actions
-
----
-
-## 🛠️ Tech Stack
-
-### Frontend
-| Technology | Purpose |
+## Tech Stack
+| Layer | Technologies |
 |---|---|
-| **React 18/19** | UI library with modern hooks |
-| **JavaScript (ES2020+)** | Modern client logic & component structure |
-| **Vite** | Lightning-fast dev server & build tool |
-| **React Router DOM** | Client-side routing & navigation |
-| **Tailwind CSS** | Utility-first CSS framework |
-| **shadcn/ui** | Accessible component library (Radix UI) |
-| **TanStack React Query** | Server state management & data fetching |
-| **Lucide React** | Beautiful icon library |
-| **React Hook Form + Zod** | Form management with schema validation |
+| **Frontend** | React `18.3.1`, JavaScript, Vite `5.4.19`, React Router DOM `6.30`, Tailwind CSS `3.4.17`, shadcn/ui (Radix UI), Lucide React, Recharts, TanStack Query `5.83`, React Hook Form + Zod |
+| **Client-Side CV** | `@tensorflow/tfjs` `4.22.0` + `@tensorflow-models/blazeface` `0.1.0` |
+| **Backend** | Supabase (`@supabase/supabase-js` `2.89.0`) — Auth, PostgreSQL with Row Level Security, and Deno Edge Function (`get-recommendations`) |
+| **AI & Search (Edge)** | Google Gemini 2.5 Flash (`GEMINI_API_KEY` or `LOVABLE_API_KEY`), optional Firecrawl search (`FIRECRAWL_API_KEY`) |
+| **Android Wrapper** | Capacitor `6.2.4` (`@capacitor/android`, `app`, `browser`, `splash-screen`, `status-bar`) |
 
-### Backend Integration
-| Technology | Purpose |
-|---|---|
-| **Supabase** | Authentication, Database, and Backend services integration |
-
-### AI & Computer Vision
-| Technology | Purpose |
-|---|---|
-| **TensorFlow.js** | Client-side face detection (BlazeFace model) |
-
----
-
-## 🚀 Getting Started
+## Getting Started (Web)
 
 ### Prerequisites
+- Node.js 18+ (or Bun)
+- A Supabase project with the database tables (`skin_assessments`, `recommendations`, etc.) and the `get-recommendations` Edge Function deployed
 
-- **Node.js** v18+ (or **Bun**)
-
-### 1. Clone the Repository
-
+### 1. Install Dependencies
 ```bash
 git clone https://github.com/Sjjcnr/SkinWise.git
 cd SkinWise
-```
-
-### 2. Install Dependencies
-
-```bash
 npm install
-# or
-bun install
 ```
 
-### 3. Set Up Environment Variables
-
-Create a `.env` file in the root and add your Supabase connection strings:
+### 2. Configure Environment Variables
+Create a `.env` file in the repository root (already gitignored — never commit it):
 
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key-here
+VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 ```
 
-### 4. Run the Application
+> `src/integrations/supabase/client.js` specifically reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
+On the Supabase Edge Function side (`supabase/functions/get-recommendations/index.js`), configure:
+- `GEMINI_API_KEY` (or `LOVABLE_API_KEY`) — required for generating recommendations
+- `FIRECRAWL_API_KEY` — optional (falls back to Amazon India search links when unset)
+
+### 3. Run Locally
 ```bash
 npm run dev
-# or
-bun run dev
 ```
+The Vite dev server is configured in `vite.config.js` to listen on `http://127.0.0.1:8080`.
 
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
-### 5. Build for Production
-
+### 4. Production Web Build
 ```bash
 npm run build
 npm run preview
 ```
 
-### 6. Build Android APK (Capacitor)
+## Building the Android APK
+Prerequisites: JDK 17/21, Android SDK (`compileSdk 34`), and a valid `.env` file in the project root.
 
 ```bash
 npm install
@@ -149,73 +90,33 @@ npx cap sync android
 cd android && ./gradlew assembleRelease
 ```
 
-The signed APK is output to `android/app/build/outputs/apk/release/app-release.apk`. Native integrations include Android hardware back-button routing (`@capacitor/app`), Chrome Custom Tabs for product links (`@capacitor/browser`), status bar/splash styling, and runtime `CAMERA` permission for live BlazeFace capture.
+The signed APK is written to `android/app/build/outputs/apk/release/app-release.apk`. `dist/`, `.env`, and `android/app/src/main/assets/public/` are gitignored so local environment config and compiled bundles are not pushed to GitHub.
 
----
-
-## 📁 Project Structure
-
-```
+## Project Structure
+```text
 SkinWise/
-├── index.html                    # Vite entry HTML
-├── package.json                  # Dependencies & scripts
-├── vite.config.js                # Vite configuration
-├── tailwind.config.js            # Tailwind CSS theme & plugins
-├── jsconfig.json                 # JavaScript configuration & path aliases
-├── components.json               # shadcn/ui configuration
-│
-├── public/
-│   └── ...
-│
+├── android/                       # Capacitor 6 native Android project
+├── capacitor.config.json          # Capacitor app ID, plugins & splash config
 ├── src/
-│   ├── main.jsx                  # React entry point
-│   ├── App.jsx                   # Root component with routing
-│   ├── index.css                 # Global styles
-│   │
-│   ├── types/                    # Domain constants & models
-│   ├── contexts/                 # React Contexts (e.g. AuthContext)
-│   ├── hooks/                    # Custom hooks (e.g. useAssessment)
-│   ├── integrations/             # Third-party integrations (Supabase)
-│   ├── lib/                      # Utility functions
-│   │
-│   ├── pages/                    # Route components
-│   │   ├── Index.jsx             # Landing page
-│   │   ├── Auth.jsx              # Authentication
-│   │   ├── Quiz.jsx              # Skin assessment wizard
-│   │   ├── Results.jsx           # Recommendations display
-│   │   ├── History.jsx           # Past assessments
-│   │   ├── Favorites.jsx         # Saved products
-│   │   └── Profile.jsx           # User settings
-│   │
-│   └── components/               # Reusable UI components
-│       ├── quiz/                 # Quiz steps
-│       └── ui/                   # shadcn/ui base components
-│
-└── ...
+│   ├── App.jsx                    # Router, providers & native back-button/status-bar bridge
+│   ├── lib/native.js              # Capacitor Browser helper for external product links
+│   ├── contexts/AuthContext.jsx   # Supabase Auth session provider
+│   ├── hooks/
+│   │   ├── useAssessment.js       # 6-step quiz state & validation
+│   │   └── useFaceDetection.js    # BlazeFace, luminance, blur & oval gating
+│   ├── integrations/supabase/     # Supabase client & types
+│   ├── pages/                     # Index, Auth, Quiz, Results, History, Favorites, Profile, FaceCapturePage
+│   └── components/                # FaceCapture, quiz steps, and shadcn/ui components
+├── supabase/
+│   ├── config.toml                # Supabase project configuration
+│   ├── functions/get-recommendations/index.js
+│   └── migrations/                # SQL migrations
+├── .github/workflows/supabase-keepalive.yml
+└── vite.config.js
 ```
 
----
+## Contributing
+Issues and pull requests are welcome. Please fork the repository, create a feature branch, and open a PR with a clear description of the change.
 
-## 🤝 Contributing
-
-Contributions are welcome! Feel free to open an issue or submit a pull request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
----
-
-## 📄 License
-
-This project is licensed under the **ISC License**.
-
----
-
-<div align="center">
-
-**Built with ❤️ using React, JavaScript, Supabase, and Tailwind CSS**
-
-</div>
+## License
+ISC License (per project metadata; no separate `LICENSE` file is currently included in the repository).
