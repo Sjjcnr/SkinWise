@@ -79,10 +79,9 @@ export function useFaceDetection() {
 
   const runChecks = useCallback(
     async (canvas, ovalBounds) => {
-      const ctx = canvas.getContext('2d');
       const { width, height } = canvas;
 
-      // 1. Resolution check
+      // 1. Resolution check against the original capture/upload dimensions
       if (width < 800) {
         return {
           passed: false,
@@ -91,7 +90,29 @@ export function useFaceDetection() {
         };
       }
 
-      const imageData = ctx.getImageData(0, 0, width, height);
+      // Downscale high-res phone photos (12MP-50MP) before CPU pixel checks & BlazeFace
+      // to keep Android WebView memory low and inference fast.
+      const MAX_ANALYSIS_DIM = 960;
+      const scale = Math.min(1, MAX_ANALYSIS_DIM / Math.max(width, height));
+      let workCanvas = canvas;
+      let workOval = ovalBounds;
+      if (scale < 1) {
+        workCanvas = document.createElement('canvas');
+        workCanvas.width = Math.round(width * scale);
+        workCanvas.height = Math.round(height * scale);
+        workCanvas.getContext('2d').drawImage(canvas, 0, 0, workCanvas.width, workCanvas.height);
+        workOval = {
+          cx: ovalBounds.cx * scale,
+          cy: ovalBounds.cy * scale,
+          rx: ovalBounds.rx * scale,
+          ry: ovalBounds.ry * scale,
+        };
+      }
+
+      const ctx = workCanvas.getContext('2d');
+      const aw = workCanvas.width;
+      const ah = workCanvas.height;
+      const imageData = ctx.getImageData(0, 0, aw, ah);
       const { data } = imageData;
 
       // 2. Luminance check
@@ -112,7 +133,7 @@ export function useFaceDetection() {
       }
 
       // 3. Blur check (variance of Laplacian)
-      const blurScore = computeLaplacianVariance(data, width, height);
+      const blurScore = computeLaplacianVariance(data, aw, ah);
       if (blurScore < 120) {
         return {
           passed: false,
@@ -126,7 +147,7 @@ export function useFaceDetection() {
         if (!modelRef.current) {
           modelRef.current = await getModel();
         }
-        const predictions = await modelRef.current.estimateFaces(canvas, false);
+        const predictions = await modelRef.current.estimateFaces(workCanvas, false);
 
         if (predictions.length === 0) {
           return {
@@ -156,7 +177,7 @@ export function useFaceDetection() {
         const topLeft = face.topLeft;
         const bottomRight = face.bottomRight;
 
-        if (!isBboxInsideOval(topLeft, bottomRight, ovalBounds)) {
+        if (!isBboxInsideOval(topLeft, bottomRight, workOval)) {
           return {
             passed: false,
             message: 'Face not centered',

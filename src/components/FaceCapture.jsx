@@ -152,6 +152,18 @@ export default function FaceCapture({ onValidCapture, onCancel }) {
         void startCamera(videoDevices[nextIndex].deviceId);
     }, [activeDeviceIndex, startCamera, videoDevices]);
     useEffect(() => () => stopCamera(), [stopCamera]);
+    const exportOptimizedJpeg = useCallback((sourceCanvas, maxDim = 1024, quality = 0.78) => {
+        const { width, height } = sourceCanvas;
+        const scale = Math.min(1, maxDim / Math.max(width, height));
+        if (scale >= 1) {
+            return sourceCanvas.toDataURL('image/jpeg', quality);
+        }
+        const out = document.createElement('canvas');
+        out.width = Math.round(width * scale);
+        out.height = Math.round(height * scale);
+        out.getContext('2d').drawImage(sourceCanvas, 0, 0, out.width, out.height);
+        return out.toDataURL('image/jpeg', quality);
+    }, []);
     const capture = useCallback(async () => {
         if (!videoRef.current || !canvasRef.current)
             return;
@@ -167,41 +179,53 @@ export default function FaceCapture({ onValidCapture, onCancel }) {
         const checkResult = await runChecks(canvas, oval);
         setResult(checkResult);
         if (checkResult.passed) {
-            const base64 = canvas.toDataURL('image/jpeg', 0.92);
+            const base64 = exportOptimizedJpeg(canvas);
             setCapturedImage(base64);
             stopCamera();
         }
         setChecking(false);
-    }, [runChecks, getOvalBounds, stopCamera]);
+    }, [runChecks, getOvalBounds, stopCamera, exportOptimizedJpeg]);
     const handleFileUpload = useCallback(async (e) => {
         const file = e.target.files?.[0];
+        // Reset input so re-selecting the same image triggers onChange
+        e.target.value = '';
         if (!file)
             return;
         setChecking(true);
         setResult(null);
         setError(null);
+        const objectUrl = URL.createObjectURL(file);
         const img = new Image();
         img.onload = async () => {
-            const canvas = canvasRef.current;
-            canvas.width = img.width;
-            canvas.height = img.height;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0);
-            const oval = getOvalBounds(canvas.width, canvas.height);
-            const checkResult = await runChecks(canvas, oval);
-            setResult(checkResult);
-            if (checkResult.passed) {
-                setCapturedImage(canvas.toDataURL('image/jpeg', 0.92));
-                stopCamera();
+            try {
+                const canvas = canvasRef.current;
+                canvas.width = img.width;
+                canvas.height = img.height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                const oval = getOvalBounds(canvas.width, canvas.height);
+                const checkResult = await runChecks(canvas, oval);
+                setResult(checkResult);
+                if (checkResult.passed) {
+                    setCapturedImage(exportOptimizedJpeg(canvas));
+                    stopCamera();
+                }
             }
-            setChecking(false);
+            catch {
+                setError('Could not process the selected image. Try a smaller photo.');
+            }
+            finally {
+                URL.revokeObjectURL(objectUrl);
+                setChecking(false);
+            }
         };
         img.onerror = () => {
+            URL.revokeObjectURL(objectUrl);
             setError('Could not load image file.');
             setChecking(false);
         };
-        img.src = URL.createObjectURL(file);
-    }, [runChecks, getOvalBounds, stopCamera]);
+        img.src = objectUrl;
+    }, [runChecks, getOvalBounds, stopCamera, exportOptimizedJpeg]);
     const handleSubmit = useCallback(() => {
         if (capturedImage && consentGiven) {
             onValidCapture(capturedImage);

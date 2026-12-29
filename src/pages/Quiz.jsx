@@ -15,6 +15,7 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { ArrowLeft, ArrowRight, Sparkles, Loader2 } from 'lucide-react';
 import { BrandLogo } from '@/components/BrandLogo';
+import { setPendingFacePhoto } from '@/lib/photoTransfer';
 export default function Quiz() {
     const { user } = useAuth();
     const navigate = useNavigate();
@@ -51,9 +52,11 @@ export default function Quiz() {
                 // Fallback for demonstration if user is not logged in
                 await new Promise(resolve => setTimeout(resolve, 800));
             }
+            // Store compressed photo in memory instead of history.state (Android WebView limit)
+            setPendingFacePhoto(facePhoto);
             // Navigate to results with the actual or mock ID
             navigate(`/results/${finalId}`, {
-                state: { facePhoto, assessment },
+                state: { hasFacePhoto: !!facePhoto, assessment },
             });
         }
         catch (error) {

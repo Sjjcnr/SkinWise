@@ -11,13 +11,16 @@ import { ProductFeedback } from '@/components/ProductFeedback';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { BrandLogo } from '@/components/BrandLogo';
 import { openExternalUrl } from '@/lib/native';
+import { getPendingFacePhoto, clearPendingFacePhoto } from '@/lib/photoTransfer';
 export default function Results() {
     const { assessmentId } = useParams();
     const { user } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const { toast } = useToast();
-    const facePhoto = location.state?.facePhoto;
+    const [photoDisabled, setPhotoDisabled] = useState(false);
+    const initialFacePhoto = location.state?.facePhoto || getPendingFacePhoto();
+    const facePhoto = photoDisabled ? null : initialFacePhoto;
     const [products, setProducts] = useState([]);
     const [aiSummary, setAiSummary] = useState('');
     const [isLoading, setIsLoading] = useState(false);
@@ -34,7 +37,12 @@ export default function Results() {
             fetchRecommendations();
         }
     }, [assessmentId, user, hasFetched]);
-    const fetchRecommendations = async () => {
+    const fetchRecommendations = async (options = {}) => {
+        const usePhoto = options.skipPhoto ? null : facePhoto;
+        if (options.skipPhoto) {
+            setPhotoDisabled(true);
+            clearPendingFacePhoto();
+        }
         if (!assessmentId)
             return;
         setError(null);
@@ -61,12 +69,26 @@ export default function Results() {
             if (assessmentError)
                 throw assessmentError;
             const { data, error: fnError } = await supabase.functions.invoke('get-recommendations', {
-                body: { assessment, facePhoto },
+                body: { assessment, facePhoto: usePhoto },
             });
-            if (fnError)
-                throw fnError;
+            if (fnError) {
+                let detail = fnError.message || 'Edge Function error';
+                try {
+                    if (fnError.context && typeof fnError.context.json === 'function') {
+                        const body = await fnError.context.json();
+                        if (body?.error) detail = body.error;
+                    }
+                } catch {
+                    // keep default detail
+                }
+                throw new Error(detail);
+            }
+            if (!data || data.error || !Array.isArray(data.products) || data.products.length === 0) {
+                throw new Error(data?.error || 'No product recommendations returned.');
+            }
             setProducts(data.products || []);
             setAiSummary(data.summary || '');
+            clearPendingFacePhoto();
             const { data: savedRec, error: saveError } = await supabase.from('recommendations').insert({
                 assessment_id: assessmentId,
                 user_id: user.id,
@@ -81,8 +103,11 @@ export default function Results() {
         }
         catch (err) {
             console.error('Error fetching recommendations:', err);
-            setError('Failed to generate recommendations. Please try again.');
-            toast({ title: 'Error', description: 'Failed to load recommendations', variant: 'destructive' });
+            const detail = err instanceof Error && err.message
+                ? err.message
+                : 'Failed to generate recommendations. Please try again.';
+            setError(detail);
+            toast({ title: 'Error', description: detail, variant: 'destructive' });
         }
         finally {
             setIsLoading(false);
@@ -118,13 +143,18 @@ export default function Results() {
               <h2 className="text-2xl font-display font-semibold">Something went wrong</h2>
               <p className="text-muted-foreground font-body">{error}</p>
               <div className="divider-warm max-w-xs mx-auto"/>
-              <div className="flex gap-3 justify-center">
+              <div className="flex flex-wrap gap-3 justify-center">
                 <Button variant="outline" onClick={() => navigate('/quiz')} className="rounded-full">
                   <ArrowLeft className="w-4 h-4 mr-2"/> Retake Quiz
                 </Button>
-                <Button onClick={fetchRecommendations} className="rounded-full shadow-warm">
+                <Button onClick={() => fetchRecommendations()} className="rounded-full shadow-warm">
                   <RefreshCw className="w-4 h-4 mr-2"/> Try Again
                 </Button>
+                {facePhoto && (
+                  <Button variant="secondary" onClick={() => fetchRecommendations({ skipPhoto: true })} className="rounded-full">
+                    Retry Without Photo
+                  </Button>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -153,7 +183,7 @@ export default function Results() {
               <AlertTriangle className="w-12 h-12 text-muted-foreground mx-auto mb-2"/>
               <h3 className="text-xl font-display font-semibold">No Products Found</h3>
               <p className="text-muted-foreground font-body">We couldn't generate product recommendations. Please try again.</p>
-              <Button onClick={fetchRecommendations} className="rounded-full shadow-warm mt-4">
+              <Button onClick={() => fetchRecommendations()} className="rounded-full shadow-warm mt-4">
                 <RefreshCw className="w-4 h-4 mr-2"/> Retry
               </Button>
             </CardContent>
